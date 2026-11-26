@@ -110,7 +110,6 @@ Best parameters returned by the search:
 ```
 The best cross-validation RMSE reported by the search was **47,327.30**.
 
-> **Reproducibility note:** In the current notebook, the final model is manually instantiated with `l2_regularization=0.1`, whereas GridSearchCV's best setting was `0.0`. Therefore, the final test metrics below belong to that manually configured model, not necessarily to `grid.best_estimator_`. This should be reconciled in a future notebook revision.
 
 ## Final model results
 
@@ -152,7 +151,7 @@ example_pred = predict_house_price(
     median_income=8.3252,
     ocean_proximity="NEAR BAY"
 )
-# Example prediction: 432650.09
+# Example prediction: 415932.66
 ```
 
 The function returns a numeric prediction for the median housing value. This example demonstrates inference from a single record; it is not a claim of a real-world appraisal.
