@@ -1,0 +1,401 @@
+
+# House Price Prediction Using Machine Learning
+
+## Project Overview
+
+This project focuses on building a machine learning regression model to predict median house values using housing and demographic data. The objective is to explore the factors associated with housing prices, develop a reliable preprocessing workflow, compare multiple regression algorithms, optimize the best-performing model, and evaluate its ability to generalize to unseen data.
+
+The project follows a structured machine learning workflow, beginning with exploratory data analysis (EDA), followed by data preprocessing, baseline modeling, cross-validation-based model comparison, hyperparameter optimization, final evaluation, and the development of a reusable prediction function.
+
+The final model uses **Histogram-based Gradient Boosting Regression**, a tree-based ensemble learning technique capable of capturing nonlinear relationships and complex feature interactions that traditional linear regression models may not adequately represent.
+
+---
+
+## 1. Problem Statement
+
+Housing prices depend on several factors, including geographical location, household characteristics, income levels, housing density, and proximity to the ocean.
+
+The objective of this project is to develop a regression model that estimates `median_house_value` using the available housing features.
+
+This is formulated as a **supervised learning regression problem**, where the model learns the relationship between input features and a continuous target variable.
+
+**Target variable:** `median_house_value`
+
+The model is evaluated based on how closely its predicted values match the actual housing values, with particular emphasis on minimizing prediction error while maintaining good generalization performance.
+
+---
+
+## 2. Dataset Description
+
+The dataset contains **20,640 observations and 10 columns**, including the target variable.
+
+The features describe geographical location, housing characteristics, population statistics, household composition, income, and ocean proximity.
+
+### Features used by the model
+
+| Feature | Description |
+|---|---|
+| `longitude` | Geographical longitude of the housing block |
+| `latitude` | Geographical latitude of the housing block |
+| `housing_median_age` | Median age of houses within the block |
+| `total_rooms` | Total number of rooms within the block |
+| `total_bedrooms` | Total number of bedrooms within the block |
+| `population` | Total population of the block |
+| `households` | Number of households within the block |
+| `median_income` | Median household income for the block |
+| `ocean_proximity` | Categorical indicator of proximity to the ocean |
+
+**Target:**
+
+`median_house_value` – the median house value of the housing block.
+
+The dataset contains both numerical and categorical variables, making it necessary to apply different preprocessing techniques depending on the feature type.
+
+---
+
+## 3. Exploratory Data Analysis (EDA)
+
+Exploratory data analysis was performed to understand the structure, distribution, quality, and relationships within the dataset before building the models.
+
+### Data inspection
+
+Initial analysis included:
+
+- Understanding dataset dimensions and data types.
+- Identifying numerical and categorical features.
+- Checking missing values.
+- Analyzing descriptive statistics.
+- Identifying constant and quasi-constant features.
+- Examining the distribution of the target variable.
+
+### Missing value analysis
+
+The `total_bedrooms` feature contains missing values, while the remaining columns are complete.
+
+Missing values were handled using median imputation for numerical features and most-frequent-value imputation for categorical features.
+
+### Distribution analysis
+
+Histograms with KDE curves were used to analyze the distributions of the features and target variable. This helped identify skewness and understand the underlying data patterns.
+
+The target variable, `median_house_value`, exhibits a right-skewed distribution, with a concentration of observations at lower and mid-range housing values and fewer observations at the higher end.
+
+### Outlier analysis
+
+Boxplots were used to identify potential outliers in numerical features.
+
+Several features exhibited extreme values, particularly variables related to population, room counts, bedrooms, and household size. These observations were retained during the modeling process rather than being removed through arbitrary thresholds.
+
+### Correlation analysis
+
+A correlation heatmap was generated for numerical features to examine linear relationships between variables.
+
+This analysis helped understand feature associations and provided an initial perspective on the relationship between numerical predictors and housing prices.
+
+---
+
+## 4. Data Preprocessing
+
+A consistent preprocessing pipeline was implemented using Scikit-learn's `Pipeline` and `ColumnTransformer` to handle numerical and categorical features separately.
+
+This approach ensures that preprocessing operations are integrated directly into the model workflow rather than being performed independently.
+
+### Numerical feature preprocessing
+
+The numerical features undergo the following transformations:
+
+1. **Median imputation:** Missing numerical values are replaced with the median of the respective feature.
+2. **Standardization:** Features are scaled using `StandardScaler`, transforming them to a standardized scale based on their mean and standard deviation.
+
+### Categorical feature preprocessing
+
+The categorical features undergo:
+
+1. **Most frequent imputation:** Missing categorical values are replaced with the most frequently occurring category.
+2. **One-hot encoding:** Categorical variables are converted into numerical binary features using `OneHotEncoder`.
+
+The encoder is configured with `handle_unknown='ignore'` to ensure that previously unseen categories encountered during prediction do not cause errors.
+
+### Pipeline architecture
+
+The preprocessing workflow is implemented using:
+
+- `SimpleImputer`
+- `StandardScaler`
+- `OneHotEncoder`
+- `Pipeline`
+- `ColumnTransformer`
+
+By combining preprocessing and model training within a pipeline, the transformations are fitted on the training data during cross-validation and model fitting, reducing the risk of data leakage from the validation folds.
+
+---
+
+## 5. Train-Test Split
+
+The dataset was divided into training and testing subsets using an 80:20 split.
+
+- **Training set:** 80% of the observations, used for model training, cross-validation, and hyperparameter optimization.
+- **Testing set:** 20% of the observations, held out for final evaluation.
+
+A fixed random state of `42` was used to maintain reproducibility.
+
+The test set was reserved for the final assessment of the selected model's performance on previously unseen data.
+
+---
+
+## 6. Baseline Model
+
+Linear Regression was implemented as the baseline model.
+
+The baseline establishes a reference performance against which more advanced regression algorithms can be compared.
+
+The model was implemented within the preprocessing pipeline, ensuring that numerical transformations and categorical encoding were applied consistently during both training and prediction.
+
+### Baseline performance
+
+| Metric | Training Set | Test Set |
+|---|---:|---:|
+| RMSE | 68,433.94 | 70,059.19 |
+| MAE | 49,594.84 | 50,670.49 |
+
+The baseline model provides an initial benchmark for prediction error and generalization performance.
+
+---
+
+## 7. Model Selection and Cross-Validation
+
+To explore different modeling approaches, multiple regression algorithms were evaluated using **5-fold cross-validation** on the training dataset.
+
+The dataset was shuffled before splitting into folds, with a fixed random state of `42`.
+
+The following models were compared:
+
+- Linear Regression
+- Ridge Regression
+- Lasso Regression
+- Histogram-based Gradient Boosting Regressor
+- Random Forest Regressor
+
+Each model was evaluated using the same preprocessing workflow to maintain consistency across comparisons.
+
+### Evaluation metrics
+
+The following metrics were considered:
+
+**Root Mean Squared Error (RMSE)**
+
+RMSE measures the square root of the average squared prediction error. It penalizes larger prediction errors more heavily, making it useful when large deviations from actual housing values are particularly undesirable.
+
+**Mean Absolute Error (MAE)**
+
+MAE measures the average absolute difference between predicted and actual values. It provides an intuitive representation of the typical magnitude of prediction error in the target variable's units.
+
+**R² Score**
+
+R² measures the proportion of variance in the target variable explained by the model relative to a mean-based baseline.
+
+RMSE was used as the primary metric for model optimization, while R² and MAE were used as additional evaluation metrics.
+
+### Cross-validation results
+
+The following table summarizes the mean cross-validation performance obtained during model comparison.
+
+| Model | Mean RMSE | Mean R² |
+|---|---:|---:|
+| Linear Regression | 68,604.16 | 0.6477 |
+| Ridge Regression | 68,595.62 | 0.6478 |
+| Lasso Regression | 68,603.23 | 0.6477 |
+| Histogram Gradient Boosting | 48,269.60 | 0.8257 |
+| Random Forest | 49,499.03 | 0.8167 |
+
+The tree-based ensemble models significantly outperformed the linear models, indicating that the relationships between the housing features and the target variable may be nonlinear and that more flexible models are better suited to capturing these patterns.
+
+Histogram-based Gradient Boosting achieved the best cross-validation performance among the evaluated models and was selected for further optimization.
+
+---
+
+## 8. Hyperparameter Optimization
+
+After model comparison, Histogram-based Gradient Boosting was selected for hyperparameter tuning.
+
+`GridSearchCV` was used to perform an exhaustive search over a predefined parameter grid, evaluating combinations through 5-fold cross-validation.
+
+The search was performed using RMSE as the optimization metric.
+
+### Hyperparameters explored
+
+| Hyperparameter | Values explored |
+|---|---|
+| `learning_rate` | 0.03, 0.05, 0.1 |
+| `max_depth` | None, 3, 6 |
+| `max_leaf_nodes` | 15, 31, 63 |
+| `min_samples_leaf` | 20, 50, 100 |
+| `l2_regularization` | 0.0, 0.1, 1.0 |
+
+A total of **243 hyperparameter combinations** were evaluated across 5 folds, resulting in 1,215 model fits.
+
+The purpose of this search was to optimize the model's learning behavior, tree complexity, leaf structure, and regularization to improve predictive performance while reducing the risk of overfitting.
+
+---
+
+## 9. Final Model
+
+The final model is based on the `HistGradientBoostingRegressor` algorithm integrated with the preprocessing pipeline.
+
+Histogram-based Gradient Boosting is an ensemble learning method that builds a sequence of decision trees. Each successive tree attempts to improve the predictions of the existing ensemble by learning patterns associated with the remaining prediction errors.
+
+Instead of relying on a single tree, the model combines multiple trees to progressively improve prediction accuracy.
+
+The histogram-based approach discretizes continuous feature values into bins, allowing efficient split evaluation and making it particularly useful for datasets containing a large number of observations.
+
+### Why Histogram-based Gradient Boosting?
+
+The model was selected because:
+
+- It performed better than the linear regression models during cross-validation.
+- It captured nonlinear relationships between housing characteristics and house values.
+- It was able to model interactions between geographical, income, and housing-related features.
+- It achieved better cross-validation performance than Random Forest in this experiment.
+- It supports regularization and several parameters to control model complexity.
+
+The final estimator was trained using the training dataset after the optimization stage.
+
+---
+
+## 10. Final Model Evaluation
+
+The final model was evaluated on both the training and held-out testing datasets to understand its predictive performance and generalization behavior.
+
+### Performance metrics
+
+| Metric | Training Set | Test Set |
+|---|---:|---:|
+| RMSE | 35,761.86 | 46,333.18 |
+| MAE | 24,437.33 | 30,645.44 |
+| R² | 0.9043 | 0.8362 |
+
+### Interpretation
+
+**RMSE: 46,333.18**
+
+The test RMSE indicates the magnitude of prediction error, with larger errors penalized more heavily. It is useful for assessing the model's sensitivity to inaccurate predictions, especially for houses with substantial price deviations.
+
+**MAE: 30,645.44**
+
+The model's average absolute prediction error on the test dataset is approximately 30,645 housing-value units.
+
+**R²: 0.8362**
+
+The model explains approximately 83.62% of the variance in the target variable on the held-out test dataset.
+
+The training and test metrics indicate that the model performs well on unseen observations, although there is a performance gap between the two datasets, suggesting some degree of overfitting.
+
+Overall, the model provides a substantial improvement over the baseline Linear Regression model.
+
+---
+
+## 11. Residual Analysis
+
+Residual analysis was performed to further evaluate model behavior beyond aggregate performance metrics.
+
+Residuals were calculated as:
+
+`Residual = Actual Value - Predicted Value`
+
+Two visualizations were generated:
+
+### Residuals vs. Predicted Values
+
+This scatterplot helps identify systematic patterns in prediction errors.
+
+Ideally, residuals should be distributed randomly around zero. Patterns, curves, or changes in residual spread may indicate that the model is not capturing certain relationships or that error variance changes across the prediction range.
+
+### Residual Distribution
+
+A histogram with KDE was used to examine the distribution of residuals.
+
+This provides insight into the overall error distribution, potential bias, skewness, and the presence of unusually large prediction errors.
+
+Residual analysis complements RMSE, MAE, and R² by helping identify possible shortcomings in the model's predictions.
+
+---
+
+## 12. Predictive System
+
+A reusable prediction function, `predict_house_price()`, was developed to allow the trained model to generate predictions for new housing observations.
+
+The function accepts the required input features, constructs a DataFrame with the appropriate feature names, and passes the observation to the trained pipeline.
+
+The function supports missing values in `total_bedrooms`, as these are automatically handled by the numerical imputation stage of the pipeline.
+
+### Input parameters
+
+- Longitude
+- Latitude
+- Housing median age
+- Total rooms
+- Total bedrooms
+- Population
+- Households
+- Median income
+- Ocean proximity
+
+The function returns a numerical prediction of `median_house_value`.
+
+### Example inference
+
+A sample housing observation was passed to the prediction function using the following characteristics:
+
+- Longitude: -122.230
+- Latitude: 37.880
+- Housing median age: 41
+- Total rooms: 880
+- Total bedrooms: 129
+- Population: 322
+- Households: 126
+- Median income: 8.3252
+- Ocean proximity: NEAR BAY
+
+The model generated a predicted median house value of approximately **432,650.09** for this observation.
+
+This demonstrates how the trained pipeline can be reused to make predictions on individual housing records without manually repeating the preprocessing steps.
+
+---
+
+## 13. Technologies Used
+
+- **Python** – Core programming language
+- **Pandas** – Data manipulation and analysis
+- **NumPy** – Numerical computation
+- **Matplotlib** – Data visualization
+- **Seaborn** – Statistical visualization
+- **Scikit-learn** – Preprocessing, model building, cross-validation, hyperparameter tuning, and evaluation
+
+---
+
+## 14. Key Learnings
+
+This project provided hands-on experience with the complete regression modeling workflow, including:
+
+- Performing structured exploratory data analysis.
+- Identifying missing values, skewness, and potential outliers.
+- Building modular preprocessing pipelines for numerical and categorical features.
+- Implementing baseline regression models.
+- Comparing linear and nonlinear machine learning algorithms.
+- Applying cross-validation for model selection.
+- Performing hyperparameter tuning using GridSearchCV.
+- Evaluating model generalization using multiple regression metrics.
+- Analyzing residuals to understand prediction errors.
+- Developing a reusable prediction function for inference.
+
+---
+
+## 15. Conclusion
+
+This project demonstrates an end-to-end machine learning workflow for housing value prediction, from exploratory data analysis and data preprocessing to model selection, hyperparameter optimization, evaluation, and inference.
+
+The comparison of different regression models highlighted the limitations of linear approaches for this dataset and demonstrated the benefits of ensemble-based tree models in capturing complex nonlinear patterns.
+
+Histogram-based Gradient Boosting emerged as the strongest model among those evaluated, achieving a test R² of 0.8362 and a test RMSE of 46,333.18.
+
+The project emphasizes building a reproducible and modular machine learning pipeline, selecting models based on cross-validation, and evaluating performance on unseen data rather than relying solely on training metrics.
